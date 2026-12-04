@@ -129,7 +129,7 @@ A further variant dimension (e.g. `init.sh <node|python> <bdt|plain> [arch] <nam
 - The variant is generated and green in the template's CI."
 AS-15,thst71/agent-skills,Feature,Fill the Checked by lines of requirements from the component tests,spec-system;testing,,,"## Context
 
-The spec-system says a requirement that no acceptance scenario checks names its tests: `Checked by <the tests, where no acceptance scenario checks the requirement>.` (requirement template). No skill fills the line or checks it. In wos-intel, 26 of 37 requirements have no acceptance scenario (run loop, device behaviour, values `detect` doesn't print) and none of them has a `Checked by` line, although their component tests exist and the technical specification items name them. So the specification doesn't say where these requirements are tested.
+The spec-system puts the tests of a requirement that no acceptance scenario checks into the technical specification: its template ends with `Checked by <the tests, where no acceptance scenario checks the requirement>.`, and the Evidence rule says ""the TS names the tests that check it"". The requirement itself names none, so a requirement checked by component tests can only be found through the TS items that implement it, and no tool reads those lines. In wos-intel, 26 of 37 requirements have no acceptance scenario (run loop, device behaviour, values `detect` doesn't print) and their component tests exist and the technical specification items name them in `Checked by` lines, but nothing counts them, so the traceability report lists the requirements as uncovered.
 
 ## Idea
 
@@ -139,7 +139,7 @@ The spec-system says a requirement that no acceptance scenario checks names its 
 
 ## Open Questions
 
-- Does a requirement name tests directly, or through the TS items that already name their tests? Directly is simpler to count; through TS avoids two lists of the same tests.
+- Does the requirement get its own `Checked by` line, or does the validator follow the TS items that trace to it and read theirs? Following the TS keeps one list of tests; a line in the requirement is simpler to count and to review.
 - Is a requirement that only a manual test can check (later MT, AS-5) allowed an explanation instead of tests?
 
 ## Done When
@@ -153,7 +153,7 @@ The traceability report (`-trace-report -results <cucumber.json>`) counts a requ
 ## Idea
 
 - A new input for the JUnit XML results of the component tests, e.g. `-junit <file|dir|glob>` (several files, as Java writes one per class), next to `-results`.
-- The validator reads the `Checked by` lines of the requirements, matches each named test to the test cases of the JUnit results (format from AS-15), and counts a requirement as covered when all its named tests ran and passed (a parametrised test: all of its cases).
+- The validator reads the `Checked by` lines (of the requirements or of the TS items that trace to them, as AS-15 decides), matches each named test to the test cases of the JUnit results (format from AS-15), and counts a requirement as covered when all its named tests ran and passed (a parametrised test: all of its cases).
 - The report keeps the two levels apart: per requirement the acceptance scenarios and the component tests with their results; the summary shows covered by scenarios, covered by component tests only, and uncovered. New findings: a named test that is missing from the results (not run or renamed), and a failed one.
 - The test report may get a section for the component test results (count, failures, durations; see AS-4).
 
