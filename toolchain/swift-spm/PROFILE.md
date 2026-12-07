@@ -62,7 +62,12 @@ blackbox:
 - `version`: none; the tag is the version, written into `CFBundleShortVersionString` by `dist`.
 - `dist`: `swift build -c release` (add `--arch arm64 --arch x86_64` for a universal binary that also runs on Intel Macs), then from `$(swift build -c release --show-bin-path)`: a command line program is zipped into `dist/`; an app is assembled into its bundle (see macOS App), signed ad hoc (`codesign --force --deep --sign - <Name>.app`) and zipped with `ditto -c -k --keepParent <Name>.app dist/<Name>.zip`. An ad hoc signed app opens the first time through "Open" in the context menu; notarisation needs an Apple Developer ID and is a project fact.
 
-Swift for macOS builds only on macOS runners: the job `check` of the pull request template and the job `build` of the release template run on `macos-latest` instead of `ubuntu-latest`. The other jobs stay on Linux; macOS runners have no Docker, which rendering the documents needs. The runner's default Xcode provides Swift.
+Swift for macOS builds only on macOS runners: the job `check` of the pull request template and the job `build` of the release template run on a macOS runner instead of `ubuntu-latest`. `AGENTS.md` names the project's runner:
+
+- `runs-on: macos-latest`, hosted by GitHub, with Swift from its default Xcode. Free for public repositories; private repositories pay macOS minutes at a multiple of Linux minutes, and an account without a budget for them gets no macOS runner.
+- `runs-on: [self-hosted, macOS]`, a runner on a Mac of the team, with that Mac's Xcode and SwiftLint. Its jobs wait in the queue until the runner is online (GitHub fails a job after 24 h in the queue), so pull request checks and releases need it running. Configure it from a shell whose `PATH` has Homebrew (the runner keeps that `PATH` in its `.path` file). Only for private repositories: in a public one, every pull request from a fork would run its code on that Mac.
+
+The other jobs stay on Linux: macOS runners have no Docker, which rendering the documents needs.
 
 Pull Request steps (job `check` of the pull request template):
 

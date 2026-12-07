@@ -8,7 +8,7 @@ jobs:
   links:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Relative Markdown links resolve
         run: |
           rc=0
@@ -32,9 +32,11 @@ jobs:
   snippets:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version: stable
+          # No go.mod here: Go only runs actionlint, there are no modules to cache
+          cache: false
       - name: Workflow snippets of the profiles pass actionlint
         run: bash tests/profile_snippets_test.sh
