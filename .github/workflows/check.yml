@@ -36,5 +36,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version: stable
+          # No go.mod here: Go only runs actionlint, there are no modules to cache
+          cache: false
       - name: Workflow snippets of the profiles pass actionlint
         run: bash tests/profile_snippets_test.sh
