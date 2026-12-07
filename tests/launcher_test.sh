@@ -132,6 +132,21 @@ check "installed, development build" 0 "release -x" env PATH="$work/installed-de
 fake "$work/override" override 0.0.0
 check "SPEC_VALIDATOR" 0 "override -x" env SPEC_VALIDATOR="$work/override/spec-validator" "$launcher" -x
 
+# The download fails and Go is there: run from source with the module path the pinned release
+# declares (the repository moved to the-finest-info; from 0.3.0 the module path follows it).
+mkdir -p "$work/go"
+# shellcheck disable=SC2016 # $* belongs to the fake go
+printf '#!/bin/sh\necho "go $*"\n' >"$work/go/go"
+chmod +x "$work/go/go"
+cp "$lock" "$work/lock.saved"
+for pin in "0.2.1 github.com/thst71/spec-validator" "0.3.1 github.com/the-finest-info/spec-validator"; do
+	read -r pinned module <<<"$pin"
+	printf 'version %s\n%s  spec-validator_%s_%s_%s.tar.gz\n' "$pinned" "$zero" "$pinned" "$os" "$arch" >"$lock"
+	check "go fallback $pinned" 0 "go run $module/cmd/spec-validator@v$pinned -x" \
+		env PATH="$work/go:$path" SPEC_VALIDATOR_BASE_URL="file://$work/nowhere" "$launcher" -x
+done
+cp "$work/lock.saved" "$lock"
+
 rm -rf "$work/cache"
 sed "s/^$sum/$zero/" "$lock" >"$lock.new" && mv "$lock.new" "$lock"
 check "checksum mismatch" 2 "checksum mismatch for $archive" env PATH="/usr/bin:/bin" "$launcher" -x
