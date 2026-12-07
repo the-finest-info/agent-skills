@@ -81,6 +81,7 @@ The rules are in [spec-system](../spec-system/SKILL.md) under "Levels and Alloca
 - `*.bat` and `*.cmd` (the Gradle and Maven wrappers) need `eol=crlf` in `.gitattributes`; project-template sets it at its root.
 - A workflow run that fails before it starts (a called workflow GitHub can't resolve) can't be re-run. That happened to v0.9.0: the library PR was merged before the project-template PR its `template` run needed, so the run on `main` failed at startup. Merge such a template change first; `template.yml` has `workflow_dispatch` to run a branch or tag by hand.
 - Homebrew's `task` is Taskwarrior; go-task runs as `go run github.com/go-task/task/v3/cmd/task@latest`.
+- Go workflows linted twice: the go-task profile ran golangci-lint-action v8 as a step, which lints, and `task check` linted again; project-template had added `install-only`, which v8 doesn't know, and GitHub only warns about an unknown input. v9 has `install-only`, and both use it now. actionlint found the unknown input in project-template; the profile's snippets passed because they set no input.
 
 ## Working with Several Sessions
 
