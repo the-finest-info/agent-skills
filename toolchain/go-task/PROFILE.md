@@ -74,7 +74,9 @@ Pull Request steps (job `check` of the pull request template):
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          install-only: true
       - uses: arduino/setup-task@v2
         with:
           version: 3.x
@@ -90,7 +92,9 @@ Release Build steps:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - uses: golangci/golangci-lint-action@v8
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          install-only: true
       - uses: arduino/setup-task@v2
         with:
           version: 3.x

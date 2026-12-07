@@ -7,7 +7,7 @@ The file is for developing the library and is not vendored into projects (`expor
 ## The Library and Its Projects
 
 - **One standard for all projects.** The skills are language-independent; everything language-specific is in a toolchain profile. A project adapts the library under "Project Facts" in its `AGENTS.md`, never by editing a vendored skill.
-- **Projects using it** (as of v0.8.0): wos-intel (`wos-automator/wos-intel-cli`), spec-validator, release-actions, zitate-web and project-template. wos-intel is the reference for Python with BDT and an architecture overview; project-template carries the hello-world variants (`node|python|go|java-maven|java-gradle` × `bdt|plain`).
+- **Projects using it** (as of v0.8.0): wos-intel (`wos-automator/wos-intel-cli`), spec-validator, release-actions, zitate-web and project-template. wos-intel is the reference for Python with BDT and an architecture overview; project-template carries the hello-world variants (`node|python|go|java-maven|java-gradle` × `bdt|plain`, and `swift` × `plain`).
 - **Vendoring** with `vendor.sh v<version>`: clone the tag, check its signature against `~/.agents/allowed_signers`, replace `.agents/skills/`, one signed linear commit. It replaced `git subtree --squash`, whose unsigned merge commits broke the rulesets of the projects (required signatures, linear history).
 - **Versions are signed tags only**, created and pushed by the user. The library has no release pipeline and no release notes; the tag message lists the changes and what they mean for projects ("Affects projects").
 - **The validator pin is per project** (`.agents/spec-validator.lock`, changed with `validate-specs --update`). It used to be in the library, which forced a library release for every validator release.
@@ -59,6 +59,16 @@ The rules are in [spec-system](../spec-system/SKILL.md) under "Levels and Alloca
 - google_checks.xml allows no `_` in packages, so the template package is `app.<name without ->`. It counts the suffix `IT` as an abbreviation, so blackbox and BDT classes are named `…Test`, live in their own packages and are excluded from Surefire.
 - project-template's CI found both Gradle profile faults of v0.6.0, but only after the tag (see AS-10).
 
+## Swift Profile
+
+- **Why Swift**: a project asked for a native macOS app (microphone, sound output, a window); Go and Java would have needed a GUI library and audio bindings in C, Swift has AVFoundation and SwiftUI. Java with Swing was the cheaper alternative inside the old toolbox; the user chose to extend the toolbox.
+- **SwiftPM, not an Xcode project**: every file is text an agent can edit and review, and every task runs from the command line. The `.pbxproj` of an Xcode project is generated, conflicts on merges and is edited badly by agents; XcodeGen or Tuist would add a tool. The price is XCUITest: blackbox tests start the built executable as a process, apps with launch arguments that replace their devices.
+- **`make`, not Task**: it is on every Mac, so a Swift project needs no Go toolchain for its task runner.
+- **SwiftLint and `swift format`**: SwiftLint is the common linter, `swift format` ships with Swift 6. SwiftLint's `trailing_comma` contradicts `swift format`, which writes trailing commas in multi-line collections; the profile disables it.
+- **No BDT**: there is no maintained Cucumber runner for Swift, so the profile has no BDT section, bdt-adopt stops for it, and project-template has no `swift bdt` variant.
+- **macOS runners**: SwiftUI and AVFoundation exist only on macOS. macOS runners have no Docker, so render-docs runs in Linux jobs: the release template's `docs` job already does; project-template's workflow renders the Swift variant's documents in a job `docs` of its own.
+- **Seen with Swift 6.4 / Xcode 27**: `swift build` writes to `.build/out/Products/<Configuration>`, so scripts take the path from `--show-bin-path`; a struct's memberwise initialiser is internal, so tests that build one need `@testable import`; `--xunit-output` writes Swift Testing results to `junit-swift-testing.xml` next to the given file; x86_64 is deprecated, so universal binaries are opt-in. Untested until a project uses it: resource bundles (`Bundle.module`) inside an assembled app bundle.
+
 ## Pitfalls Seen
 
 - A literal `<<ID>>` inside plain backticks is still a reference; asciidoctor with failure level INFO fails on it. Write `` `+<<ID>>+` ``.
@@ -71,6 +81,7 @@ The rules are in [spec-system](../spec-system/SKILL.md) under "Levels and Alloca
 - `*.bat` and `*.cmd` (the Gradle and Maven wrappers) need `eol=crlf` in `.gitattributes`; project-template sets it at its root.
 - A workflow run that fails before it starts (a called workflow GitHub can't resolve) can't be re-run. That happened to v0.9.0: the library PR was merged before the project-template PR its `template` run needed, so the run on `main` failed at startup. Merge such a template change first; `template.yml` has `workflow_dispatch` to run a branch or tag by hand.
 - Homebrew's `task` is Taskwarrior; go-task runs as `go run github.com/go-task/task/v3/cmd/task@latest`.
+- Go workflows linted twice: the go-task profile ran golangci-lint-action v8 as a step, which lints, and `task check` linted again; project-template had added `install-only`, which v8 doesn't know, and GitHub only warns about an unknown input. v9 has `install-only`, and both use it now. actionlint found the unknown input in project-template; the profile's snippets passed because they set no input.
 
 ## Working with Several Sessions
 
