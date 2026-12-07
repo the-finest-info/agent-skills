@@ -7,7 +7,7 @@ The file is for developing the library and is not vendored into projects (`expor
 ## The Library and Its Projects
 
 - **One standard for all projects.** The skills are language-independent; everything language-specific is in a toolchain profile. A project adapts the library under "Project Facts" in its `AGENTS.md`, never by editing a vendored skill.
-- **Projects using it** (as of v0.8.0): wos-intel (`wos-automator/wos-intel-cli`), spec-validator, release-actions, zitate-web and project-template. wos-intel is the reference for Python with BDT and an architecture overview; project-template carries the hello-world variants (`node|python|go|java-maven|java-gradle` × `bdt|plain`).
+- **Projects using it** (as of v0.8.0): wos-intel (`wos-automator/wos-intel-cli`), spec-validator, release-actions, zitate-web and project-template. wos-intel is the reference for Python with BDT and an architecture overview; project-template carries the hello-world variants (`node|python|go|java-maven|java-gradle` × `bdt|plain`, and `swift` × `plain`).
 - **Vendoring** with `vendor.sh v<version>`: clone the tag, check its signature against `~/.agents/allowed_signers`, replace `.agents/skills/`, one signed linear commit. It replaced `git subtree --squash`, whose unsigned merge commits broke the rulesets of the projects (required signatures, linear history).
 - **Versions are signed tags only**, created and pushed by the user. The library has no release pipeline and no release notes; the tag message lists the changes and what they mean for projects ("Affects projects").
 - **The validator pin is per project** (`.agents/spec-validator.lock`, changed with `validate-specs --update`). It used to be in the library, which forced a library release for every validator release.
@@ -58,6 +58,16 @@ The rules are in [spec-system](../spec-system/SKILL.md) under "Levels and Alloca
 - **Profiles name tools, not versions; project-template pins the versions.** google-java-format 1.37.0 fails inside Spotless 3.10.4 (InvocationTargetException on JDK 21 and 27), so the template pins 1.36.1.
 - google_checks.xml allows no `_` in packages, so the template package is `app.<name without ->`. It counts the suffix `IT` as an abbreviation, so blackbox and BDT classes are named `…Test`, live in their own packages and are excluded from Surefire.
 - project-template's CI found both Gradle profile faults of v0.6.0, but only after the tag (see AS-10).
+
+## Swift Profile
+
+- **Why Swift**: a project asked for a native macOS app (microphone, sound output, a window); Go and Java would have needed a GUI library and audio bindings in C, Swift has AVFoundation and SwiftUI. Java with Swing was the cheaper alternative inside the old toolbox; the user chose to extend the toolbox.
+- **SwiftPM, not an Xcode project**: every file is text an agent can edit and review, and every task runs from the command line. The `.pbxproj` of an Xcode project is generated, conflicts on merges and is edited badly by agents; XcodeGen or Tuist would add a tool. The price is XCUITest: blackbox tests start the built executable as a process, apps with launch arguments that replace their devices.
+- **`make`, not Task**: it is on every Mac, so a Swift project needs no Go toolchain for its task runner.
+- **SwiftLint and `swift format`**: SwiftLint is the common linter, `swift format` ships with Swift 6. SwiftLint's `trailing_comma` contradicts `swift format`, which writes trailing commas in multi-line collections; the profile disables it.
+- **No BDT**: there is no maintained Cucumber runner for Swift, so the profile has no BDT section, bdt-adopt stops for it, and project-template has no `swift bdt` variant.
+- **macOS runners**: SwiftUI and AVFoundation exist only on macOS. macOS runners have no Docker, so render-docs runs in Linux jobs: the release template's `docs` job already does; project-template's workflow renders the Swift variant's documents in a job `docs` of its own.
+- **Seen with Swift 6.4 / Xcode 27**: `swift build` writes to `.build/out/Products/<Configuration>`, so scripts take the path from `--show-bin-path`; a struct's memberwise initialiser is internal, so tests that build one need `@testable import`; `--xunit-output` writes Swift Testing results to `junit-swift-testing.xml` next to the given file; x86_64 is deprecated, so universal binaries are opt-in. Untested until a project uses it: resource bundles (`Bundle.module`) inside an assembled app bundle.
 
 ## Pitfalls Seen
 
