@@ -127,7 +127,7 @@ A further variant dimension (e.g. `init.sh <node|python> <bdt|plain> [arch] <nam
 ## Done When
 
 - The variant is generated and green in the template's CI."
-AS-15,thst71/agent-skills,Feature,Fill the Checked by lines of requirements from the component tests,spec-system;testing,,,"## Context
+AS-15,the-finest-info/agent-skills,Feature,Fill the Checked by lines of requirements from the component tests,spec-system;testing,,,"## Context
 
 The spec-system puts the tests of a requirement that no acceptance scenario checks into the technical specification: its template ends with `Checked by <the tests, where no acceptance scenario checks the requirement>.`, and the Evidence rule says ""the TS names the tests that check it"". The requirement itself names none, so a requirement checked by component tests can only be found through the TS items that implement it, and no tool reads those lines. In wos-intel, 26 of 37 requirements have no acceptance scenario (run loop, device behaviour, values `detect` doesn't print) and their component tests exist and the technical specification items name them in `Checked by` lines, but nothing counts them, so the traceability report lists the requirements as uncovered.
 
@@ -146,7 +146,7 @@ The spec-system puts the tests of a requirement that no acceptance scenario chec
 
 - spec-system defines the line and its format; the profiles show the test reference; the skills above fill and check it; released.
 - wos-intel's 26 uncovered requirements carry the line (its own change there)."
-AS-16,thst71/spec-validator,Feature,Count component tests from JUnit results in the traceability report,validator;testing;bdt,,AS-15,"## Context
+AS-16,the-finest-info/spec-validator,Feature,Count component tests from JUnit results in the traceability report,validator;testing;bdt,,AS-15,"## Context
 
 The traceability report (`-trace-report -results <cucumber.json>`) counts a requirement as covered only by acceptance scenarios. Requirements checked by component tests (`Checked by` line, AS-15) stay ""uncovered"", so the report of a release understates what is tested: wos-intel 0.2.0 shows 11 of 37 requirements covered, while its 312 component tests check most of the other 26. Every toolchain profile already writes JUnit XML for the test durations (`build/test/junit.xml`, Surefire/Failsafe and Gradle `TEST-*.xml`), but the validator reads only Cucumber JSON.
 
@@ -165,7 +165,7 @@ The traceability report (`-trace-report -results <cucumber.json>`) counts a requ
 ## Done When
 
 - FR and tests updated, validator released; the report of a project with `Checked by` lines and JUnit results shows the component test coverage."
-AS-17,thst71/agent-skills,Task,Pass the component test results to the traceability report,testing;bdt;release,,AS-15;AS-16,"## Context
+AS-17,the-finest-info/agent-skills,Task,Pass the component test results to the traceability report,testing;bdt;release,,AS-15;AS-16,"## Context
 
 With AS-15 (lines) and AS-16 (validator) the traceability report can count component tests, but the library doesn't feed it: the release and pull-request workflow templates run `check`, which writes the JUnit XML, and throw it away; the `docs` job only receives `bdt-results`. The traceability-report skill runs the validator with the Cucumber JSON only.
 
@@ -180,3 +180,37 @@ With AS-15 (lines) and AS-16 (validator) the traceability report can count compo
 
 - Templates, skill and profiles updated; the template CI shows the component tests in the traceability report of every variant; released.
 - Adopted in wos-intel: workflows upload and pass the JUnit results, lock raised to the AS-16 release (its own change there)."
+AS-18,the-finest-info/release-actions,Feature,verify-release-tag fails fast on release notes that are not prepared,release,,,"## Context
+
+A release tag runs the jobs `verify`, `build` and `docs` before `publish-release` checks the release notes: the heading `== Release v<version> (YYYY-MM-DD)` and the line `Built with agent-skills v<version>.`. spec-validator v0.3.0 was tagged with its notes still `(unreleased)`: the run built and rendered everything and failed only in `publish`. A pushed tag is never moved, so publishing took a new patch version, v0.3.1.
+
+## Idea
+
+- `verify-release-tag` runs the same two checks on `specification/release-notes/<version>.adoc` (inputs as in publish-release), so a release that was not prepared fails in the `verify` job within seconds, before any build, with the same message.
+- One check script shared by both actions, so the rules cannot drift apart.
+
+## Open Questions
+
+- Does publish-release keep its own check as a second line, or rely on verify?
+
+## Done When
+
+- verify-release-tag fails on an unreleased heading and on a wrong ""Built with"" line; cases in `test/verify_test.sh`; released.
+- The release workflow templates of agent-skills pin that release."
+AS-19,the-finest-info/agent-skills,Feature,One command to prepare a release,release;tooling,,,"## Context
+
+Preparing a release is a manual step of the release skill: date the heading of the release notes, write the ""Built with"" line, commit `chore(release): <version>` (steps 3 and 4). An agent does it only when asked, so the user has to remember a separate request before every tag; tagging without it fails the release (spec-validator v0.3.0, see AS-18).
+
+## Idea
+
+- `release/prepare.sh <version>` in the library: sets the heading of `specification/release-notes/<version>.adoc` to today's date, writes `Built with agent-skills v<version>.` from `.agents/skills/VERSION`, fails if the notes are missing or list no change, and commits `chore(release): <version>`.
+- The release skill uses it for steps 3 and 4; the user can run it directly. It prints the tag commands of step 5.
+
+## Open Questions
+
+- Projects with a protected default branch take the release commit through a pull request: does the script create the branch `chore/release-<version>` and push it, or only commit?
+- Should it also derive the version from the Conventional Commits since the last tag (step 1)?
+
+## Done When
+
+- Script with tests in the style of `tests/launcher_test.sh`, shellcheck clean; release skill steps 3 and 4 use it; the README names it; released."
